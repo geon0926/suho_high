@@ -1,0 +1,20 @@
+# 중앙서버 실행:   sudo docker compose up -d --build
+# 로그 보기:       sudo docker compose logs -f
+# 중지:            sudo docker compose down        (점수는 ./data/state.json 에 남음)
+services:
+  central:
+    build: .
+    image: suholab/central:latest
+    container_name: suho-central
+    init: true                    # 'docker compose down' 시 바로 종료되도록
+    restart: unless-stopped
+    ports:
+      # 왼쪽만 바꾸세요. 예: "192.168.100.10:80:8080" → 실습망 IP의 80번 포트로 접속
+      - "${CENTRAL_BIND:-0.0.0.0}:${CENTRAL_PORT:-8080}:8080"
+    volumes:
+      - ./config.json:/app/config.json:ro      # 설정은 호스트에서 수정 → 'docker compose restart'
+      - ./data:/data                           # 대회 상태(state.json) 보관
+      - ./problems:/app/problems:ro            # 문제 문서(고치면 바로 팀 화면에 반영)
+      - /var/run/docker.sock:/var/run/docker.sock   # 팀 컨테이너 채점(docker exec)용
+    environment:
+      - TZ=Asia/Seoul

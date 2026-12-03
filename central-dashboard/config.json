@@ -1,0 +1,154 @@
+{
+  "title": "충북 고등학교 방어교육",
+  "host": "0.0.0.0",
+  "port": 8080,
+  "admin_token": "CHANGE-ME",
+  "grader_timeout_sec": 60,
+  "container_name": "{round}-{team}",
+  "lab": {"ip": "192.168.100.40", "ssh_port_base": 2200, "key_dir": "/srv/suholab/keys"},
+  "teams": [
+    {"id": "team01", "name": "1팀", "code": "CHANGE-ME-T1"},
+    {"id": "team02", "name": "2팀", "code": "CHANGE-ME-T2"},
+    {"id": "team03", "name": "3팀", "code": "CHANGE-ME-T3"},
+    {"id": "team04", "name": "4팀", "code": "CHANGE-ME-T4"},
+    {"id": "team05", "name": "5팀", "code": "CHANGE-ME-T5"},
+    {"id": "team06", "name": "6팀", "code": "CHANGE-ME-T6"}
+  ],
+  "rounds": [
+    {
+      "id": "round1",
+      "title": "라운드1 · U-24/U-25 파일 권한",
+      "duration_min": 30,
+      "points": 80,
+      "interview_penalty": 0.5,
+      "auto_check_on_end": true,
+      "max_auto": 8,
+      "max_interview": 2,
+      "max_checks": 1,
+      "show_check_detail": true,
+      "grader": ["docker", "exec", "-u", "root", "{container}", "python3", "/root/grader/check.py"],
+      "problem_file": "problems/round1/docs/01_학생_문제.md",
+      "solution_file": "problems/round1/docs/05_정답_안내.md",
+      "score_pattern": "Auto score:\\s*([0-9]+(?:\\.[0-9]+)?)",
+      "interview": {
+        "question": "조치 후 suho2가 수정할 수 있는 파일은 무엇일까요? 이유도 함께 적어주세요.",
+        "expected": "service.conf만 수정할 수 있다. suho 그룹의 쓰기 권한이 service.conf에는 남아 있고 .profile에서는 제거됐기 때문이다."
+      }
+    },
+    {
+      "id": "round2",
+      "title": "라운드2",
+      "duration_min": 30,
+      "points": 80,
+      "interview_penalty": 0.5,
+      "auto_check_on_end": true,
+      "max_auto": 8,
+      "max_interview": 2,
+      "max_checks": 1,
+      "show_check_detail": true,
+      "grader": ["docker", "exec", "-u", "root", "{container}", "python3", "/root/grader/check.py"],
+      "score_pattern": "Auto score:\\s*([0-9]+(?:\\.[0-9]+)?)",
+      "interview": {"question": "(문제 확정 후 입력)", "expected": ""}
+    },
+    {
+      "id": "round3",
+      "title": "라운드3",
+      "duration_min": 30,
+      "points": 80,
+      "interview_penalty": 0.5,
+      "auto_check_on_end": true,
+      "max_auto": 8,
+      "max_interview": 2,
+      "max_checks": 1,
+      "show_check_detail": true,
+      "grader": ["docker", "exec", "-u", "root", "{container}", "python3", "/root/grader/check.py"],
+      "score_pattern": "Auto score:\\s*([0-9]+(?:\\.[0-9]+)?)",
+      "interview": {"question": "(문제 확정 후 입력)", "expected": ""}
+    },
+    {
+      "id": "round11",
+      "title": "라운드11 · U-40/U-28/U-25 공유 서버 접근·파일 권한",
+      "duration_min": 15,
+      "points": 120,
+      "interview_penalty": 0.5,
+      "auto_check_on_end": true,
+      "max_auto": 8,
+      "max_checks": 1,
+      "show_check_detail": true,
+      "grader": ["docker", "exec", "-u", "root", "{container}", "python3", "/home/round11/check11.py"],
+      "problem_file": "problems/round11/docs/01_학생_문제.md",
+      "interview": {
+        "question": "/etc/exports 에서 괄호 앞 공백 하나가 왜 문제였나요?",
+        "expected": "띄어 쓰면 괄호 속 옵션이 대역이 아니라 모든 호스트(*)에 적용된다. 그래서 외부는 쓰기 + root 권한(no_root_squash), 운영팀은 기본값인 읽기 전용이 됐다."
+      }
+    },
+    {
+      "id": "round12",
+      "title": "라운드12 · U-65/U-66/U-67 시각 동기화·로그 기록·권한 복구",
+      "duration_min": 15,
+      "points": 120,
+      "interview_penalty": 0.5,
+      "auto_check_on_end": true,
+      "max_auto": 8,
+      "max_checks": 1,
+      "show_check_detail": true,
+      "grader": ["docker", "exec", "-u", "root", "{container}", "python3", "/home/round12/check12.py"],
+      "problem_file": "problems/round12/docs/01_학생_문제.md",
+      "interview": {
+        "question": "50-default.conf 를 고쳤는데도 인증 로그가 남지 않았던 이유는 무엇인가요?",
+        "expected": "rsyslog.d 의 파일은 이름 순서대로 읽힌다. 05-tuning.conf 가 먼저 읽혀 auth·authpriv 로그를 stop 으로 버렸기 때문에 50번 규칙까지 도달하지 못했다."
+      }
+    },
+    {
+      "id": "round13",
+      "title": "라운드13 · U-05/U-07/U-08 계정 침해 흔적 정리",
+      "duration_min": 15,
+      "points": 120,
+      "interview_penalty": 0.5,
+      "auto_check_on_end": true,
+      "max_auto": 8,
+      "max_checks": 1,
+      "show_check_detail": true,
+      "grader": ["docker", "exec", "-u", "root", "{container}", "python3", "/home/round13/check13.py"],
+      "problem_file": "problems/round13/docs/01_학생_문제.md",
+      "interview": {
+        "question": "계정 이름이 monitor 인데 왜 root 와 같은 권한이었나요?",
+        "expected": "리눅스는 권한을 이름이 아니라 UID 로 판단한다. UID 가 0 이면 이름과 관계없이 root 다. 그래서 이름만 봐서는 숨은 관리자 계정을 찾을 수 없다."
+      }
+    },
+    {
+      "id": "round14",
+      "title": "라운드14 · U-23/U-25/U-37 권한 상승 경로 차단",
+      "duration_min": 15,
+      "points": 120,
+      "interview_penalty": 0.5,
+      "auto_check_on_end": true,
+      "max_auto": 8,
+      "max_checks": 1,
+      "show_check_detail": true,
+      "grader": ["docker", "exec", "-u", "root", "{container}", "python3", "/home/round14/check14.py"],
+      "problem_file": "problems/round14/docs/01_학생_문제.md",
+      "interview": {
+        "question": "SUID 셸을 지웠는데 다시 생긴 이유는 무엇이고, 그래서 무엇부터 고쳤나요?",
+        "expected": "root 의 cron 이 매분 backup.sh 를 실행하는데, 누구나 수정할 수 있는 그 스크립트에 SUID 셸을 만드는 줄이 들어가 있었다. 그래서 스크립트의 악성 줄과 쓰기 권한(원인)부터 고쳤다."
+      }
+    },
+    {
+      "id": "round15",
+      "title": "라운드15 · U-26/U-27/U-33 숨겨진 백도어·신뢰 관계 제거",
+      "duration_min": 15,
+      "points": 120,
+      "interview_penalty": 0.5,
+      "auto_check_on_end": true,
+      "max_auto": 8,
+      "max_checks": 1,
+      "show_check_detail": true,
+      "grader": ["docker", "exec", "-u", "root", "{container}", "python3", "/home/round15/check15.py"],
+      "problem_file": "problems/round15/docs/01_학생_문제.md",
+      "interview": {
+        "question": "백도어 파일만 지우고 .bashrc 에 추가된 줄을 남기면 왜 안 되나요?",
+        "expected": ".bashrc 줄은 로그인할 때마다 백도어를 실행하는 지속성 장치다. 공격자가 같은 경로에 파일을 다시 두면 바로 살아난다. 반대로 .bashrc 전체를 지우면 정상 설정이 사라지므로 그 줄만 지워야 한다."
+      }
+    }
+  ]
+}

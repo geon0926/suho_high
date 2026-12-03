@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>팀 페이지</title>
+<style>
+  :root { --bg:#0b1220; --panel:#121b2e; --line:#23304a; --text:#e8eefc; --muted:#8b99b8; --accent:#3fb6c9; --ok:#3ddc97; --warn:#ffb547; --danger:#ff5d6c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: Pretendard, "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 22px; display: grid; gap: 16px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  h1 { margin: 0; font-size: 22px; } h1 .team { color: var(--accent); }
+  h2 { margin: 0 0 12px; font-size: 17px; display: flex; align-items: center; gap: 10px; }
+  h2 .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #062026; font-size: 14px; font-weight: 800; }
+  h2 .num.done { background: var(--ok); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  .muted { color: var(--muted); }
+  button { font: inherit; color: var(--text); background: #1a2540; border: 1px solid var(--line); border-radius: 10px; padding: 10px 18px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #062026; border-color: var(--accent); font-weight: 800; }
+  button.big { font-size: 18px; padding: 14px 26px; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  input, textarea { font: inherit; color: var(--text); background: #0d1526; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; }
+  textarea { min-height: 120px; resize: vertical; }
+  .round { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .round-title { font-size: 19px; font-weight: 700; }
+  .pill { font-size: 13px; padding: 3px 12px; border-radius: 999px; font-weight: 700; border: 1px solid; margin-left: 8px; }
+  .pill.ready { color: var(--muted); border-color: var(--line); }
+  .pill.running { color: var(--ok); border-color: var(--ok); }
+  .pill.ended { color: var(--danger); border-color: var(--danger); }
+  .remain { font-size: 54px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+  .remain.warn { color: var(--warn); } .remain.danger { color: var(--danger); } .remain.dim { color: var(--muted); }
+  .result { margin-top: 14px; background: #0d1526; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-family: ui-monospace, Consolas, monospace; font-size: 14px; white-space: pre-wrap; }
+  .result .pass { color: var(--ok); } .result .fail { color: var(--danger); }
+  .score { font-size: 28px; font-weight: 800; }
+  .question { font-size: 17px; font-weight: 700; margin-bottom: 10px; line-height: 1.5; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  #msg { min-height: 1.4em; font-weight: 600; } #msg.err { color: var(--danger); } #msg.ok { color: var(--ok); }
+  #login { max-width: 420px; margin: 14vh auto; }
+  .hidden { display: none !important; }
+  .md { line-height: 1.65; }
+  .md h1 { font-size: 22px; margin: 4px 0 12px; color: var(--accent); }
+  .md h2 { font-size: 18px; margin: 22px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); display: block; }
+  .md h3 { font-size: 16px; margin: 16px 0 6px; }
+  .md p { margin: 8px 0; }
+  .md ul, .md ol { margin: 6px 0; padding-left: 1.4em; }
+  .md code { background: #0d1526; border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; font-family: ui-monospace, Consolas, monospace; font-size: .92em; }
+  .md pre { background: #0d1526; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; }
+  .md pre code { border: 0; padding: 0; background: none; }
+  .md table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 15px; }
+  .md th, .md td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; }
+  .md th { background: #0d1526; color: var(--muted); }
+  .md blockquote { margin: 8px 0; padding: 6px 14px; border-left: 3px solid var(--accent); color: var(--muted); }
+  .md strong { color: #fff; }
+  .md a { color: var(--accent); }
+  .conn { font-family: ui-monospace, Consolas, monospace; background: #0d1526; border-radius: 8px; padding: 8px 12px; display: inline-block; margin-top: 6px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stat { background: #0d1526; border-radius: 10px; padding: 12px 14px; }
+  .stat .k { color: var(--muted); font-size: 13px; } .stat .v { font-size: 24px; font-weight: 800; margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<div id="login" class="card">
+  <h2>팀 로그인</h2>
+  <p class="muted" style="margin-top:-4px">운영자에게 받은 팀 코드를 입력하세요.</p>
+  <form id="loginForm" class="row">
+    <input id="code" type="password" placeholder="팀 코드" autocomplete="off" style="flex:1">
+    <button class="primary">들어가기</button>
+  </form>
+  <p id="loginMsg" style="color:var(--danger)"></p>
+</div>
+
+<div id="app" class="wrap hidden">
+  <header>
+    <h1><span id="title"></span> · <span class="team" id="teamName"></span></h1>
+    <button id="logout">로그아웃</button>
+  </header>
+
+  <section class="card round">
+    <div>
+      <div><span class="round-title" id="roundTitle"></span><span class="pill" id="status"></span></div>
+      <div class="muted" id="roundInfo" style="margin-top:6px"></div>
+    </div>
+    <div class="remain" id="remain">--:--</div>
+  </section>
+
+  <section class="card" id="problemCard">
+    <h2>📄 문제</h2>
+    <div id="problemWait" class="muted">운영자가 라운드를 시작하면 모든 팀에 동시에 문제가 나타납니다.<br>
+      우리 팀 접속 주소: <span class="conn" id="connInfo"></span></div>
+    <div id="problem" class="md hidden"></div>
+  </section>
+
+  <div id="msg"></div>
+
+  <section class="card">
+    <h2><span class="num" id="n1">1</span>준비 완료 (Ready)</h2>
+    <p class="muted" id="readyText" style="margin:0 0 6px"></p>
+    <div class="row"><button class="primary big" id="btnReady">준비 완료</button></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num" id="n2">2</span>채점 요청 (Check)</h2>
+    <p class="muted" id="checkText" style="margin:0 0 6px"></p>
+    <div class="row"><button class="primary big" id="btnCheck">채점 요청</button></div>
+    <div id="checkResult"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num" id="n3">3</span>인터뷰</h2>
+    <div id="ivClosed" class="muted">채점(Check)을 마치면 인터뷰 질문이 열립니다.</div>
+    <div id="ivOpen" class="hidden">
+      <div class="question" id="ivQuestion"></div>
+      <textarea id="ivAnswer" maxlength="2000" placeholder="답변을 입력하세요 (인터뷰 담당 학생)"></textarea>
+      <div class="row"><button class="primary" id="btnAnswer">답변 제출</button><span class="muted" id="ivState"></span></div>
+    </div>
+  </section>
+
+  <section class="card hidden" id="solutionCard">
+    <h2>✅ 정답 안내</h2>
+    <div id="solution" class="md"></div>
+  </section>
+
+  <section class="card">
+    <h2>우리 팀 점수</h2>
+    <div class="grid2">
+      <div class="stat"><div class="k" id="kAuto">이번 라운드 자동채점</div><div class="v" id="sAuto">-</div></div>
+      <div class="stat"><div class="k" id="kInt">이번 라운드 인터뷰</div><div class="v" id="sInt">-</div></div>
+      <div class="stat"><div class="k">누적 총점</div><div class="v" id="sTotal">-</div></div>
+      <div class="stat"><div class="k">현재 순위</div><div class="v" id="sRank">-</div></div>
+    </div>
+    <p class="muted" style="margin:12px 0 0">전체 순위는 전광판(<a href="/" target="_blank" style="color:var(--accent)">/</a>)에서 볼 수 있습니다.</p>
+  </section>
+</div>
+
+<script src="/md.js"></script>
+<script>
+const STATUS = { ready: "시작 전", running: "진행 중", ended: "종료" };
+let code = sessionStorage.getItem("teamCode") || "";
+let st = null, offset = 0, busy = false, answerDirty = false, shownProblem = null, shownSolution = null;
+const $ = (id) => document.getElementById(id);
+const pad = (n) => String(n).padStart(2, "0");
+const fmt = (n) => (n == null ? "-" : (Math.round(n * 10) / 10).toString());
+const hhmm = (ts) => { const d = new Date(ts * 1000); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+function mmss(sec) { sec = Math.max(0, Math.ceil(sec)); const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60; return (h ? h+":"+pad(m) : pad(m)) + ":" + pad(s); }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function say(text, ok) { const m = $("msg"); m.textContent = text; m.className = ok ? "ok" : "err"; clearTimeout(say.t); say.t = setTimeout(() => { m.textContent = ""; }, 6000); }
+
+async function call(method, path, body) {
+  const res = await fetch(path, { method, cache: "no-store", headers: { "Content-Type": "application/json", "X-Team-Token": code }, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) { logout(); throw new Error(data.error || "팀 코드가 틀렸습니다."); }
+  if (!res.ok) throw new Error(data.error || "요청 실패 (" + res.status + ")");
+  return data;
+}
+
+async function login(c) {
+  code = c.trim();
+  try {
+    await call("POST", "/api/team/login", {});
+    sessionStorage.setItem("teamCode", code);
+    $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+    await refresh();
+  } catch (e) { $("loginMsg").textContent = e.message; }
+}
+function logout() { code = ""; sessionStorage.removeItem("teamCode"); $("app").classList.add("hidden"); $("login").classList.remove("hidden"); }
+
+async function refresh() {
+  if (!code) return;
+  try {
+    st = await call("GET", "/api/team/state");
+    offset = st.server_time - Date.now() / 1000;
+    render();
+  } catch (e) { say(e.message || "서버에 연결할 수 없습니다."); }
+}
+
+function renderResult(check) {
+  const box = $("checkResult"); box.innerHTML = "";
+  if (!check) return;
+  const r = el("div", "result");
+  const roundPts = st.round.points != null && st.score.total != null ? ` → 라운드 점수 ${fmt(st.score.total)} / ${fmt(st.round.points)}점` : "";
+  r.append(el("div", "score", `자동채점 ${fmt(check.score)} / ${fmt(st.round.max_auto)}점${roundPts}`));
+  if (check.auto_end) r.append(el("div", "muted", "(라운드 종료 시 자동 채점)"));
+  (check.lines || []).forEach((ln) => r.append(el("div", ln.startsWith("[PASS]") ? "pass" : ln.startsWith("[FAIL]") ? "fail" : "", ln)));
+  r.append(el("div", "muted", `채점 시각 ${hhmm(check.at)}`));
+  box.append(r);
+}
+
+function render() {
+  $("title").textContent = st.title;
+  $("teamName").textContent = st.team.name;
+  document.title = st.team.name + " · " + st.title;
+  const r = st.round;
+  $("roundTitle").textContent = r.title;
+
+  // 문제 (시작되면 표시) · 정답 안내 (운영자가 공개하면 표시)
+  $("connInfo").textContent = `ssh -p ${st.lab.port} suho1@${st.lab.ip}`;
+  $("problemWait").classList.toggle("hidden", !!st.problem);
+  $("problem").classList.toggle("hidden", !st.problem);
+  if (st.problem !== shownProblem) { $("problem").innerHTML = st.problem ? renderMarkdown(st.problem) : ""; shownProblem = st.problem; }
+  $("solutionCard").classList.toggle("hidden", !st.solution);
+  if (st.solution !== shownSolution) { $("solution").innerHTML = st.solution ? renderMarkdown(st.solution) : ""; shownSolution = st.solution; }
+
+  // 1. Ready
+  const isReady = r.status === "ready";
+  $("btnReady").disabled = !isReady || busy;
+  $("btnReady").textContent = st.ready ? "준비 취소" : "준비 완료";
+  $("btnReady").className = st.ready ? "big" : "primary big";
+  $("readyText").textContent = isReady
+    ? (st.ready ? "준비 완료했습니다. 운영자가 시작하면 타이머가 움직입니다." : "팀원이 모두 자리에 앉고 역할을 나눴으면 눌러주세요.") + ` (준비 완료 ${st.ready_count}/${st.team_count}팀)`
+    : "라운드가 시작되었습니다.";
+  $("n1").className = "num" + (st.ready || !isReady ? " done" : "");
+
+  // 2. Check
+  const okChecks = st.checks.filter((c) => c.ok);
+  $("btnCheck").disabled = !st.can_check || busy;
+  $("btnCheck").textContent = st.checking || busy ? "채점 중…" : `채점 요청 (남은 기회 ${st.checks_left}회)`;
+  $("checkText").textContent =
+    r.status === "ready" ? "라운드가 시작되면 채점을 요청할 수 있습니다." :
+    st.checks_left === 0 ? "채점 기회를 모두 사용했습니다." :
+    r.status === "ended" ? (r.auto_check_on_end && !okChecks.length ? "라운드가 종료되어 지금 상태로 자동 채점합니다." : "라운드가 종료되어 채점할 수 없습니다.") :
+    `조치를 모두 끝낸 뒤 눌러주세요. 채점은 ${st.max_checks}회만 할 수 있습니다.`
+      + (r.auto_check_on_end ? " 요청하지 않으면 시간이 끝날 때 자동으로 채점됩니다." : "");
+  $("n2").className = "num" + (okChecks.length ? " done" : "");
+  if (!busy) renderResult(okChecks[okChecks.length - 1]);
+
+  // 3. 인터뷰
+  const iv = st.interview;
+  $("ivClosed").classList.toggle("hidden", iv.open);
+  $("ivOpen").classList.toggle("hidden", !iv.open);
+  if (iv.open) {
+    $("ivQuestion").textContent = "Q. " + iv.question;
+    const ta = $("ivAnswer");
+    if (!answerDirty && document.activeElement !== ta) ta.value = iv.answer ? iv.answer.text : "";
+    const locked = iv.graded || !!st.solution;
+    ta.disabled = locked;
+    $("btnAnswer").disabled = locked || busy;
+    $("btnAnswer").textContent = iv.answer ? "답변 수정" : "답변 제출";
+    const pct = Math.round((r.interview_penalty ?? 0.5) * 100);
+    const gradedText = r.points != null
+      ? (st.score.penalty ? `판정 완료: 인터뷰 감점 ${pct}%` : "판정 완료: 통과 (감점 없음)")
+      : `채점 완료: 인터뷰 ${fmt(st.score.interview)} / ${fmt(r.max_interview)}점`;
+    $("ivState").textContent = iv.graded ? gradedText
+      : st.solution ? "정답 안내가 공개되어 답변이 마감되었습니다."
+      : iv.answer ? `제출됨 (${hhmm(iv.answer.at)}) · 운영자 채점 전까지 수정할 수 있습니다.` : "아직 제출하지 않았습니다.";
+  }
+  $("n3").className = "num" + (iv.graded || iv.answer ? " done" : "");
+
+  if (r.points != null) {   // 배점제: 라운드 점수(자동채점 비율 × 배점)와 인터뷰 판정을 보여 줌
+    const pct = Math.round((r.interview_penalty ?? 0.5) * 100);
+    $("kAuto").textContent = st.score.auto == null ? "이번 라운드 점수" : `이번 라운드 점수 (자동 ${fmt(st.score.auto)}/${fmt(r.max_auto)})`;
+    $("sAuto").textContent = st.score.total == null ? "-" : `${fmt(st.score.total)} / ${fmt(r.points)}`;
+    $("kInt").textContent = `인터뷰 (못하면 ${pct}% 감점)`;
+    $("sInt").textContent = st.score.penalty === true ? `감점 ${pct}%` : st.score.penalty === false ? "통과" : "-";
+  } else {
+    $("kAuto").textContent = "이번 라운드 자동채점";
+    $("kInt").textContent = "이번 라운드 인터뷰";
+    $("sAuto").textContent = st.score.auto == null ? "-" : `${fmt(st.score.auto)} / ${fmt(r.max_auto)}`;
+    $("sInt").textContent = st.score.interview == null ? "-" : `${fmt(st.score.interview)} / ${fmt(r.max_interview)}`;
+  }
+  $("sTotal").textContent = fmt(st.team.total);
+  $("sRank").textContent = `${st.team.rank}위 / ${st.team.team_count}팀`;
+  tick();
+}
+
+function tick() {
+  if (!st) return;
+  const r = st.round, now = Date.now() / 1000 + offset;
+  let status = r.status, remain = r.duration_min * 60, info = `진행 시간 ${r.duration_min}분`;
+  if (status === "running") { remain = r.ends_at - now; info = `종료 예정 ${hhmm(r.ends_at)}`; if (remain <= 0) { status = "ended"; } }
+  if (status === "ended") { remain = 0; info = "라운드가 종료되었습니다."; }
+  $("status").textContent = STATUS[status]; $("status").className = "pill " + status;
+  $("roundInfo").textContent = info;
+  const rem = $("remain"); rem.textContent = mmss(remain);
+  rem.className = "remain" + (status !== "running" ? " dim" : remain <= 60 ? " danger" : remain <= 300 ? " warn" : "");
+}
+
+$("loginForm").onsubmit = (e) => { e.preventDefault(); login($("code").value); };
+$("logout").onclick = logout;
+$("btnReady").onclick = async () => {
+  try { await call("POST", "/api/team/ready", { ready: !st.ready }); say(st.ready ? "준비를 취소했습니다." : "준비 완료!", true); }
+  catch (e) { say(e.message); }
+  refresh();
+};
+$("btnCheck").onclick = async () => {
+  if (!confirm(`채점은 ${st.max_checks}회만 할 수 있습니다.\n조치를 모두 끝냈나요? 지금 채점할까요?`)) return;
+  busy = true; render();
+  try {
+    const d = await call("POST", "/api/team/check", {});
+    say(`채점 완료: ${fmt(d.check.score)}점`, true);
+  } catch (e) { say(e.message); }
+  busy = false;
+  refresh();
+};
+$("ivAnswer").oninput = () => { answerDirty = true; };
+$("btnAnswer").onclick = async () => {
+  try { await call("POST", "/api/team/answer", { text: $("ivAnswer").value }); answerDirty = false; say("답변을 제출했습니다.", true); }
+  catch (e) { say(e.message); }
+  refresh();
+};
+
+if (code) login(code);
+setInterval(refresh, 2000);
+setInterval(tick, 250);
+</script>
+</body>
+</html>
