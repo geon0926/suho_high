@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>운영자 페이지</title>
+<style>
+  :root { --bg:#0b1220; --panel:#121b2e; --line:#23304a; --text:#e8eefc; --muted:#8b99b8; --accent:#3fb6c9; --ok:#3ddc97; --warn:#ffb547; --danger:#ff5d6c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: Pretendard, "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 15px; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 24px; display: grid; gap: 18px; }
+  header { display: flex; justify-content: space-between; align-items: center; }
+  h1 { margin: 0; font-size: 22px; } h1 span { color: var(--accent); }
+  h2 { margin: 0 0 14px; font-size: 17px; }
+  a { color: var(--accent); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  label, .muted { color: var(--muted); }
+  input, select, button, textarea { font: inherit; color: var(--text); background: #0d1526; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+  input[type=number] { width: 80px; text-align: right; }
+  button { cursor: pointer; background: #1a2540; white-space: nowrap; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #062026; border-color: var(--accent); font-weight: 700; }
+  button.danger { color: var(--danger); border-color: rgba(255,93,108,.5); }
+  button.small { padding: 4px 8px; font-size: 13px; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .status { font-weight: 700; } .status.running { color: var(--ok); } .status.ended { color: var(--danger); } .status.ready { color: var(--muted); }
+  .big { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 8px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .err { color: var(--danger); }
+  #msg { min-height: 1.4em; font-weight: 600; }
+  .log { max-height: 260px; overflow: auto; font-size: 13px; }
+  .log div { padding: 4px 0; border-bottom: 1px dashed var(--line); }
+  .log div.e { color: var(--danger); }
+  .log time { color: var(--muted); margin-right: 8px; font-variant-numeric: tabular-nums; }
+  pre { margin: 6px 0 0; background: #0d1526; border-radius: 8px; padding: 8px 10px; font-size: 12px; white-space: pre-wrap; max-width: 420px; }
+  details summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+  .answer { white-space: pre-wrap; background: #0d1526; border-radius: 8px; padding: 8px 10px; min-height: 2.2em; }
+  .expected { border-left: 3px solid var(--ok); padding: 6px 12px; background: rgba(61,220,151,.06); margin-bottom: 12px; white-space: pre-wrap; }
+  #login { max-width: 420px; margin: 12vh auto; }
+  .hidden { display: none !important; }
+  .md { line-height: 1.6; max-height: 520px; overflow: auto; background: #0d1526; border-radius: 10px; padding: 6px 18px; }
+  .md h1 { font-size: 20px; color: var(--accent); } .md h2 { font-size: 17px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .md code { background: #18223a; border-radius: 4px; padding: 1px 5px; font-family: ui-monospace, Consolas, monospace; }
+  .md pre { background: #18223a; border-radius: 8px; padding: 10px 12px; overflow-x: auto; max-width: none; }
+  .md pre code { background: none; padding: 0; }
+  .md table { width: auto; } .md th, .md td { border: 1px solid var(--line); }
+  .md blockquote { border-left: 3px solid var(--accent); margin: 6px 0; padding: 4px 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div id="login" class="card">
+  <h2>운영자 로그인</h2>
+  <form id="loginForm" class="row">
+    <input id="token" type="password" placeholder="운영자 비밀번호" autocomplete="current-password" style="flex:1">
+    <button class="primary">들어가기</button>
+  </form>
+  <p id="loginMsg" class="err"></p>
+</div>
+
+<div id="app" class="wrap hidden">
+  <header>
+    <h1 id="title">운영자 <span>페이지</span></h1>
+    <div class="row"><a href="/" target="_blank">전광판 ↗</a><a href="/team" target="_blank">팀 페이지 ↗</a><button id="logout">로그아웃</button></div>
+  </header>
+  <div id="msg"></div>
+
+  <section class="card">
+    <h2>라운드 진행</h2>
+    <div class="row" style="margin-bottom:14px">
+      <label for="roundSel">라운드</label><select id="roundSel"></select>
+      <button id="btnSelect">화면에 띄우기</button>
+      <span>상태: <span id="rStatus" class="status">-</span></span>
+      <span class="big" id="rRemain">--:--</span>
+      <span id="rOnScreen" class="muted"></span>
+    </div>
+    <div class="row">
+      <label for="duration">진행 시간(분)</label><input id="duration" type="number" min="1" max="600" step="1">
+      <button id="btnStart" class="primary">▶ 시작</button>
+      <button id="btnPlus">+5분</button>
+      <button id="btnMinus">−5분</button>
+      <button id="btnEnd" class="danger">■ 지금 종료</button>
+      <button id="btnReset" class="danger">초기화</button>
+      <span id="readyCount" class="muted"></span>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <span class="muted">문제 문서</span>
+      <button id="btnPrevProblem">문제 미리보기</button>
+      <button id="btnPrevSolution">정답 안내 미리보기</button>
+      <button id="btnReveal">정답 안내 공개</button>
+      <span id="revealState" class="muted"></span>
+    </div>
+    <p class="muted" style="margin:12px 0 0">
+      순서: ① 라운드를 고르고 <b>화면에 띄우기</b> → 팀들이 준비 완료 → ② <b>시작</b> → 팀이 채점 요청 → ③ 종료 후 인터뷰 채점.
+      한 번에 한 라운드만 진행할 수 있고, 시간이 끝나면 자동으로 종료됩니다.
+    </p>
+  </section>
+
+  <section class="card hidden" id="previewCard">
+    <div class="row" style="justify-content:space-between; margin-bottom:10px">
+      <h2 style="margin:0" id="previewTitle">미리보기</h2>
+      <div class="row"><select id="previewTeam"></select><button id="previewClose">닫기</button></div>
+    </div>
+    <div class="md" id="previewBody"></div>
+  </section>
+
+  <section class="card">
+    <h2>팀 현황 · <span id="tRoundTitle"></span></h2>
+    <table>
+      <thead><tr><th>팀</th><th>준비</th><th>채점(Check)</th><th>자동채점 수정</th><th>저장된 점수</th><th>관리</th></tr></thead>
+      <tbody id="teamBody"></tbody>
+    </table>
+    <p class="muted" style="margin:10px 0 0">
+      <b>채점 실행</b>: 운영자가 시간·횟수 제한 없이 그 팀을 채점합니다(채점기 문제 해결 후 등).
+      <b>기회 되돌리기</b>: 채점 기록을 지워 팀이 다시 요청할 수 있게 합니다(점수는 남음).
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>인터뷰 채점 · <span id="iRoundTitle"></span></h2>
+    <div><b>질문</b> <span id="ivQuestion"></span></div>
+    <div class="muted" style="margin:10px 0 4px">예상 답변 (팀에게는 보이지 않음)</div>
+    <div class="expected" id="ivExpected"></div>
+    <table>
+      <thead><tr><th style="width:12%">팀</th><th>답변</th><th style="width:22%">인터뷰 점수 (/<span id="maxInt"></span>)</th></tr></thead>
+      <tbody id="ivBody"></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>기록</h2>
+    <div class="log" id="log"></div>
+  </section>
+</div>
+
+<script src="/md.js"></script>
+<script>
+const STATUS = { ready: "대기", running: "진행 중", ended: "종료" };
+let token = sessionStorage.getItem("adminToken") || "";
+let state = null, offset = 0, selRound = null, builtFor = null;
+const $ = (id) => document.getElementById(id);
+const pad = (n) => String(n).padStart(2, "0");
+const fmt = (n) => (n == null ? "-" : (Math.round(n * 10) / 10).toString());
+const hms = (ts) => { const d = new Date(ts * 1000); return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()); };
+function mmss(sec) { sec = Math.max(0, Math.ceil(sec)); const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60; return (h ? h+":"+pad(m) : pad(m)) + ":" + pad(s); }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function say(text, ok) { const m = $("msg"); m.textContent = text; m.className = ok ? "ok" : "err"; clearTimeout(say.t); say.t = setTimeout(() => { m.textContent = ""; }, 5000); }
+
+async function call(method, path, body) {
+  const res = await fetch(path, { method, cache: "no-store", headers: { "Content-Type": "application/json", "X-Admin-Token": token }, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) { logout(); throw new Error(data.error || "비밀번호가 틀렸습니다."); }
+  if (!res.ok) throw new Error(data.error || "요청 실패 (" + res.status + ")");
+  return data;
+}
+async function login(t) {
+  token = t;
+  try {
+    await call("POST", "/api/admin/login", {});
+    sessionStorage.setItem("adminToken", t);
+    $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+    await refresh();
+  } catch (e) { $("loginMsg").textContent = e.message; }
+}
+function logout() { token = ""; sessionStorage.removeItem("adminToken"); $("app").classList.add("hidden"); $("login").classList.remove("hidden"); }
+
+async function refresh() {
+  if (!token) return;
+  try {
+    state = await call("GET", "/api/admin/state");
+    offset = state.server_time - Date.now() / 1000;
+    render();
+  } catch (e) { say(e.message || "서버에 연결할 수 없습니다."); }
+}
+const round = () => state.rounds.find((r) => r.id === selRound);
+const teamsSorted = () => [...state.teams].sort((a, b) => a.id.localeCompare(b.id));
+
+function numInput(id, max, value) {
+  const i = el("input"); i.type = "number"; i.min = 0; i.max = max; i.step = 0.5; i.id = id; i.value = value ?? ""; i.oninput = () => { i.dataset.dirty = "1"; }; return i;
+}
+
+function build(r) {
+  // 입력 중인 값이 지워지지 않도록, 라운드가 바뀔 때만 표 구조를 다시 만듭니다.
+  const tb = $("teamBody"); tb.innerHTML = "";
+  const ib = $("ivBody"); ib.innerHTML = "";
+  teamsSorted().forEach((t) => {
+    const s = t.scores[r.id] || {};
+    const tr = el("tr");
+    const tdName = el("td", null, t.name);
+    const tdReady = el("td"); tdReady.id = "rd_" + t.id;
+    const tdCheck = el("td"); tdCheck.id = "ck_" + t.id;
+    const tdAuto = el("td"); const a = numInput("a_" + t.id, r.max_auto, s.auto);
+    const save = el("button", "small", "저장"); save.onclick = () => saveScore(t, { auto: a.value === "" ? null : Number(a.value) });
+    tdAuto.append(a, " ", save);
+    const tdSaved = el("td"); tdSaved.id = "sv_" + t.id;
+    const tdAct = el("td"); const actBox = el("div", "row"); actBox.style.gap = "6px"; tdAct.append(actBox);
+    const run = el("button", "small", "채점 실행"); run.onclick = () => runCheck(t);
+    const back = el("button", "small", "기회 되돌리기"); back.onclick = () => resetCheck(t);
+    const rdy = el("button", "small", "준비 토글"); rdy.id = "rb_" + t.id; rdy.onclick = () => toggleReady(t);
+    actBox.append(run, back, rdy);
+    tr.append(tdName, tdReady, tdCheck, tdAuto, tdSaved, tdAct);
+    tb.append(tr);
+
+    const itr = el("tr");
+    const ans = el("td"); const box = el("div", "answer"); box.id = "an_" + t.id; ans.append(box);
+    const sc = el("td"); const iv = numInput("iv_" + t.id, r.max_interview, s.interview);
+    const isave = el("button", "small primary", "저장"); isave.onclick = () => saveScore(t, { interview: iv.value === "" ? null : Number(iv.value) });
+    sc.append(iv, " ", isave);
+    itr.append(el("td", null, t.name), ans, sc);
+    ib.append(itr);
+  });
+  builtFor = r.id;
+}
+
+function render() {
+  $("title").innerHTML = ""; $("title").append(state.title + " ", el("span", null, "운영자"));
+  const sel = $("roundSel");
+  if (!selRound) selRound = state.current_round;
+  if (sel.options.length !== state.rounds.length) { sel.innerHTML = ""; state.rounds.forEach((r) => sel.append(new Option(r.title, r.id))); }
+  sel.value = selRound;
+  const r = round();
+  if (builtFor !== r.id) { $("duration").value = r.duration_min; build(r); }
+
+  const onScreen = state.current_round === r.id;
+  $("rOnScreen").textContent = onScreen ? "● 지금 화면에 표시 중" : "(화면에는 다른 라운드 표시 중)";
+  $("rOnScreen").className = onScreen ? "ok" : "warn";
+  $("btnSelect").disabled = onScreen;
+  $("btnStart").disabled = r.status !== "ready";
+  $("btnPlus").disabled = $("btnMinus").disabled = $("btnEnd").disabled = r.status !== "running";
+  $("readyCount").textContent = `준비 완료 ${r.ready_count}/${state.team_count}팀`;
+  $("btnPrevProblem").disabled = !r.has_problem;
+  $("btnPrevSolution").disabled = $("btnReveal").disabled = !r.has_solution;
+  $("btnReveal").textContent = r.revealed ? "정답 안내 숨기기" : "정답 안내 공개";
+  if (!r.revealed && r.status !== "ended") $("btnReveal").disabled = true;
+  $("revealState").textContent = !r.has_problem ? "(config.json 에 problem_file 없음)" :
+    r.revealed ? "● 팀 화면에 정답 안내 공개 중" : r.status === "ended" ? "라운드 종료됨 · 공개 가능" : "문제는 시작과 동시에 팀 화면에 나타납니다";
+  $("revealState").className = r.revealed ? "ok" : "muted";
+  const pt = $("previewTeam");
+  if (pt.options.length !== state.teams.length) { pt.innerHTML = ""; teamsSorted().forEach((t) => pt.append(new Option(t.name + " 기준", t.id))); }
+  $("tRoundTitle").textContent = $("iRoundTitle").textContent = r.title;
+  $("maxInt").textContent = fmt(r.max_interview);
+  $("ivQuestion").textContent = r.interview.question || "(설정된 질문 없음)";
+  $("ivExpected").textContent = r.interview.expected || "(설정된 예상 답변 없음)";
+
+  teamsSorted().forEach((t) => {
+    const s = t.scores[r.id] || {};
+    const rd = $("rd_" + t.id); rd.textContent = s.ready ? "✔ 완료" : "-"; rd.className = s.ready ? "ok" : "muted";
+    $("rb_" + t.id).disabled = r.status !== "ready";
+    const ck = $("ck_" + t.id);
+    const checks = s.checks || [], okc = checks.filter((c) => c.ok), errs = checks.filter((c) => !c.ok);
+    const key = JSON.stringify([s.checking, checks.length]);
+    if (ck.dataset.key !== key) {          // 바뀌었을 때만 다시 그림(펼친 출력이 닫히지 않게)
+      ck.dataset.key = key; ck.innerHTML = "";
+      if (s.checking) ck.append(el("span", "warn", "채점 중…"));
+      else if (okc.length) { const last = okc[okc.length - 1]; ck.append(el("span", "ok", `${fmt(last.score)}점 · ${hms(last.at)}${last.by_admin ? " (운영자)" : ""}`)); }
+      else ck.append(el("span", "muted", "아직 안 함"));
+      if (errs.length) ck.append(el("div", "err", `오류 ${errs.length}건`));
+      if (checks.length) {
+        const d = el("details"); d.append(el("summary", null, "출력 보기"));
+        checks.slice().reverse().forEach((c) => d.append(el("pre", c.ok ? "" : "err", `[${hms(c.at)}] ${c.ok ? "성공" : "실패: " + c.error}\n${(c.lines || []).join("\n")}`)));
+        ck.append(d);
+      }
+    }
+    // 다른 곳(팀 채점 등)에서 점수가 바뀌면, 고치던 중이 아닌 칸은 최신 값으로 맞춥니다.
+    [["a_", s.auto], ["iv_", s.interview]].forEach(([p, v]) => {
+      const inp = $(p + t.id);
+      if (!inp.dataset.dirty && document.activeElement !== inp) inp.value = v ?? "";
+    });
+    $("sv_" + t.id).textContent = s.total != null ? `${fmt(s.total)}점 (자동 ${fmt(s.auto)} · 인터뷰 ${fmt(s.interview)})` : "없음";
+    const an = $("an_" + t.id);
+    an.textContent = s.answer ? s.answer.text : "(아직 답변 없음)";
+    an.className = "answer" + (s.answer ? "" : " muted");
+  });
+
+  const log = $("log"); log.innerHTML = "";
+  state.log.forEach((l) => { const row = el("div", l.msg.startsWith("[채점 오류]") ? "e" : ""); row.append(el("time", null, hms(l.at)), document.createTextNode(l.msg)); log.append(row); });
+  tick();
+}
+
+function tick() {
+  if (!state) return;
+  const r = round(); if (!r) return;
+  const now = Date.now() / 1000 + offset;
+  let status = r.status, remain = r.duration_min * 60;
+  if (status === "running") { remain = r.ends_at - now; if (remain <= 0) status = "ended"; }
+  if (status === "ended") remain = 0;
+  $("rStatus").textContent = STATUS[status]; $("rStatus").className = "status " + status;
+  $("rRemain").textContent = mmss(remain);
+}
+
+async function act(path, body, okText) {
+  try { const d = await call("POST", path, body); say(typeof okText === "function" ? okText(d) : okText, true); return d; }
+  catch (e) { say(e.message); }
+  finally { await refresh(); }
+}
+const saveScore = (t, body) => { if ("auto" in body) delete $("a_" + t.id).dataset.dirty; if ("interview" in body) delete $("iv_" + t.id).dataset.dirty; return act("/api/admin/score", { team: t.id, round: selRound, ...body }, (d) => d.changed ? `${t.name} 점수 저장됨` : `${t.name}: 바뀐 점수가 없습니다`); };
+const toggleReady = (t) => act("/api/admin/ready", { team: t.id, round: selRound, ready: !(t.scores[selRound] || {}).ready }, `${t.name} 준비 상태 변경`);
+async function runCheck(t) {
+  if (!confirm(`${t.name}을(를) 지금 채점할까요?\n(운영자 실행: 시간·횟수 제한 없음, 자동채점 점수를 덮어씀)`)) return;
+  say(`${t.name} 채점 중…`, true);
+  const d = await act("/api/admin/check/run", { team: t.id, round: selRound }, (d) => d.check.ok ? `${t.name} 채점 ${fmt(d.check.score)}점` : `${t.name} 채점 실패`);
+  if (d && !d.check.ok) say(`${t.name} 채점 실패: ${d.check.error}`);
+}
+function resetCheck(t) {
+  if (confirm(`${t.name}의 채점 기록을 지워 다시 요청할 수 있게 할까요? (점수는 그대로)`)) act("/api/admin/check/reset", { team: t.id, round: selRound }, `${t.name} 채점 기회를 되돌렸습니다.`);
+}
+
+let previewKind = null;
+async function preview(kind) {
+  previewKind = kind;
+  try {
+    const d = await call("GET", `/api/admin/problem?round=${encodeURIComponent(selRound)}&kind=${kind}&team=${encodeURIComponent($("previewTeam").value || "")}`);
+    $("previewTitle").textContent = (kind === "problem" ? "문제 미리보기 (팀 화면과 동일)" : "정답 안내 미리보기") + " · " + round().title;
+    $("previewBody").innerHTML = renderMarkdown(d.text || "(문서 없음)");
+    $("previewCard").classList.remove("hidden");
+    $("previewCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { say(e.message); }
+}
+$("btnPrevProblem").onclick = () => preview("problem");
+$("btnPrevSolution").onclick = () => preview("solution");
+$("previewTeam").onchange = () => previewKind && preview(previewKind);
+$("previewClose").onclick = () => { $("previewCard").classList.add("hidden"); previewKind = null; };
+$("btnReveal").onclick = () => {
+  const r = round(), on = !r.revealed;
+  if (on && !confirm("모든 팀 화면에 정답 안내를 공개할까요?\n(인터뷰 답변을 다 받은 뒤에 공개하세요)")) return;
+  act("/api/admin/round/reveal", { round: selRound, revealed: on }, on ? "정답 안내를 공개했습니다." : "정답 안내를 숨겼습니다.");
+};
+
+$("loginForm").onsubmit = (e) => { e.preventDefault(); login($("token").value); };
+$("logout").onclick = logout;
+$("roundSel").onchange = (e) => { selRound = e.target.value; builtFor = null; render(); };
+$("btnSelect").onclick = () => act("/api/admin/round/select", { round: selRound }, "전광판과 팀 화면에 이 라운드를 띄웠습니다.");
+$("btnStart").onclick = () => {
+  const r = round();
+  if (r.ready_count < state.team_count && !confirm(`아직 준비 완료하지 않은 팀이 있습니다 (${r.ready_count}/${state.team_count}). 그래도 시작할까요?`)) return;
+  act("/api/admin/round/start", { round: selRound, duration_min: Number($("duration").value) }, "라운드를 시작했습니다.");
+};
+$("btnPlus").onclick = () => act("/api/admin/round/extend", { round: selRound, minutes: 5 }, "5분 연장했습니다.");
+$("btnMinus").onclick = () => act("/api/admin/round/extend", { round: selRound, minutes: -5 }, "5분 줄였습니다.");
+$("btnEnd").onclick = () => { if (confirm("지금 라운드를 종료할까요?")) act("/api/admin/round/end", { round: selRound }, "라운드를 종료했습니다."); };
+$("btnReset").onclick = async () => {
+  if (!confirm("이 라운드를 시작 전 상태로 되돌릴까요? (준비 상태는 해제됩니다)")) return;
+  const clear = confirm("점수·채점 기록·인터뷰 답변도 모두 지울까요?\n[확인] 전부 삭제 / [취소] 타이머와 준비 상태만 초기화");
+  await act("/api/admin/round/reset", { round: selRound, clear_scores: clear }, clear ? "타이머·점수·기록을 초기화했습니다." : "타이머를 초기화했습니다.");
+  builtFor = null; await refresh();
+};
+
+if (token) login(token);
+setInterval(refresh, 2000);
+setInterval(tick, 250);
+</script>
+</body>
+</html>
